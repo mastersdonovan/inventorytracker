@@ -3,37 +3,24 @@ import os
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from optimization import Optimization
+from validation import ValidationError, parse_variable, parse_week
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024  # rejects bodies over 64 KB
 CORS(app, origins=[os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")])
-
 opt = Optimization.load_or_create()
 
+def _body(): 
+    """Parsed JSON body, None if invalid or missing."""
+    return request.get_json(silent=True)
 
-def _parse_variable(data):
-    """Return (name, unit_cost) from a request body, or None if invalid."""
-    data = data or {}
-    name = str(data.get("name", "")).strip()
-    unit_cost = data.get("unit_cost")
-    if not name or unit_cost is None:
-        return None
-    try:
-        return name, float(unit_cost)
-    except (TypeError, ValueError):
-        return None
+@app.errorhandler(ValidationError)
+def handle_validation_error(e):
+    return jsonify({"error": str(e)}), 400
 
-
-def _parse_week(data):
-    """Return (units, margin) from a request body, or None if invalid."""
-    data = data or {}
-    units = data.get("units")
-    margin = data.get("margin")
-    if units is None or margin is None:
-        return None
-    try:
-        return units, float(margin)
-    except (TypeError, ValueError):
-        return None
+@app.errorhandler(413)
+def handle_too_large(e): 
+    return jsonify({"error": "Request body is too large"}), 413
 
 
 # ---------------------------------------------------------------------------
@@ -47,7 +34,7 @@ def get_variables():
 
 @app.route("/api/variables", methods=["POST"])
 def add_variable():
-    parsed = _parse_variable(request.get_json(silent=True))
+    parsed = parse_variable(request.get_json(silent=True))
     if parsed is None:
         return jsonify({"error": "name and a numeric unit_cost are required"}), 400
     return jsonify(opt.add_variable(*parsed)), 201
@@ -55,7 +42,7 @@ def add_variable():
 
 @app.route("/api/variables/<int:index>", methods=["PUT"])
 def update_variable(index):
-    parsed = _parse_variable(request.get_json(silent=True))
+    parsed = parse_variable(request.get_json(silent=True))
     if parsed is None:
         return jsonify({"error": "name and a numeric unit_cost are required"}), 400
     try:
@@ -83,7 +70,7 @@ def get_weeks():
 
 @app.route("/api/weeks", methods=["POST"])
 def add_week():
-    parsed = _parse_week(request.get_json(silent=True))
+    parsed = parse_week(request.get_json(silent=True))
     if parsed is None:
         return jsonify({"error": "units and a numeric margin are required"}), 400
     try:
@@ -95,7 +82,7 @@ def add_week():
 
 @app.route("/api/weeks/<int:index>", methods=["PUT"])
 def update_week(index):
-    parsed = _parse_week(request.get_json(silent=True))
+    parsed = parse_week(request.get_json(silent=True))
     if parsed is None:
         return jsonify({"error": "units and a numeric margin are required"}), 400
     try:
