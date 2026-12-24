@@ -2,6 +2,7 @@ import os
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from calculations import NotEnoughData, purchase_plan
 from optimization import Optimization
 from validation import ValidationError, parse_variable, parse_week
 
@@ -109,26 +110,11 @@ def remove_week(index):
 
 @app.route("/api/results", methods=["GET"])
 def get_results():
-    variables = opt.get_variables()
-    if len(variables) == 0:
-        return jsonify({"error": "No variables defined"}), 400
-
     try:
-        optimal_weekly = opt.get_weighted_average()
-    except ValueError as e:
+        plan = purchase_plan(opt.A, opt.b, opt.get_variables())
+    except NotEnoughData as e:
         return jsonify({"error": str(e)}), 400
-
-    results = []
-    for v, weekly in zip(variables, optimal_weekly):
-        results.append({
-            "name": v["name"],
-            "unit_cost": v["unit_cost"],
-            "daily":   round(weekly / 7,        1),
-            "weekly":  round(weekly,             1),
-            "monthly": round(weekly * (52 / 12), 1),
-        })
-
-    return jsonify({"variables": results})
+    return jsonify({"variables": plan})
 
 
 if __name__ == "__main__":

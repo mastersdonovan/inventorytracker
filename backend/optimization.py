@@ -1,5 +1,6 @@
 import store
 import numpy as np
+from calculations import check_enough_weeks, weighted_average
 
 DEFAULT_ID = "main"
 
@@ -79,14 +80,9 @@ class Optimization:
 # calculation
     def get_weighted_average(self):
         """Margin-weighted average units per variable across all weeks.
-        Falls back to a uniform average if no week has a positive margin."""
-        if len(self.b) < 2:
-            raise ValueError("Need at least 2 weeks of data to calculate")
-        weights = np.maximum(self.b, 0.0)
-        if weights.sum() == 0:
-            weights = np.ones(len(self.b))
-        weights = weights / weights.sum()
-        return self.A.T @ weights
+        The math lives in calculations.weighted_average."""
+        check_enough_weeks(len(self.b))
+        return weighted_average(self.A, self.b)
 
 # validation
     def _check_variable_index(self, index):
