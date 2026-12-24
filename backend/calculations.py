@@ -78,7 +78,7 @@ def purchase_plan(A, b, variables, *, min_weeks=MIN_WEEKS, decimals=1):
     Raises NotEnoughData if there are no items or too few weeks.
     """
     if len(variables) == 0:
-        raise NotEnoughData("No items defined")
+        raise NotEnoughData("No variables defined")
     check_enough_weeks(len(b), min_weeks)
 
     weekly = weighted_average(A, b)

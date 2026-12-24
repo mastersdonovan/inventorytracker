@@ -14,6 +14,8 @@ from validation import (
 )
 
 
+TOO_LONG_NAME = "x" * (MAX_NAME_LENGTH + 1)
+
 # ---------------------------------------------------------------------------
 # parse_variable
 # ---------------------------------------------------------------------------
@@ -29,7 +31,8 @@ class TestParseVariable(unittest.TestCase):
         self.assertIsInstance(cost, float)
 
     def test_zero_cost_allowed(self):
-        self.assertEqual(parse_variable({"name": "free sample", "unit_cost": 0})[1], 0.0)
+        _, cost = parse_variable({"name": "free sample", "unit_cost": 0})
+        self.assertEqual(cost, 0.0)
 
     def test_rejects(self):
         bad = {
@@ -39,7 +42,7 @@ class TestParseVariable(unittest.TestCase):
             "blank name":          {"name": "   ", "unit_cost": 1},
             "non-string name":     {"name": 123, "unit_cost": 1},
             "dict name":           {"name": {"a": 1}, "unit_cost": 1},
-            "name too long":       {"name": "x" * (MAX_NAME_LENGTH + 1), "unit_cost": 1},
+            "name too long":       {"name": TOO_LONG_NAME, "unit_cost": 1},
             "missing cost":        {"name": "a"},
             "null cost":           {"name": "a", "unit_cost": None},
             "string cost":         {"name": "a", "unit_cost": "2.5"},
@@ -186,8 +189,8 @@ class TestApiValidation(unittest.TestCase):
         self.assertEqual(r.status_code, 400)
 
     def test_oversized_body_is_413(self):
-        r = self._post_raw("/api/variables",
-                           json.dumps({"name": "a", "unit_cost": 1, "pad": "x" * 70_000}))
+        body = {"name": "a", "unit_cost": 1, "pad": "x" * 70_000}
+        r = self._post_raw("/api/variables", json.dumps(body))
         self.assertEqual(r.status_code, 413)
 
     def test_bad_variable_update_is_400_not_404(self):
