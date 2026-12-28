@@ -17,11 +17,13 @@ import numpy as np
 from calculations import check_enough_weeks, weighted_average
 from db import transaction
 
+
 class DataIntegrityError(RuntimeError):
     """The database breaks a rule the code relies on (a bug, not bad input)."""
 
-@contextmanager 
-def _snapshot(conn): 
+
+@contextmanager
+def _snapshot(conn):
     """Run several SELECTs against one consistent view of the data.
 
     A deferred transaction holds SQLite's shared lock from the first read
@@ -33,19 +35,20 @@ def _snapshot(conn):
         yield
     finally:
         conn.execute("COMMIT")
-        
-class Optimization:
-    def __init__(self, conn): 
-        self.conn = conn 
 
-# variables
+
+class Optimization:
+    def __init__(self, conn):
+        self.conn = conn
+
+    # variables
     def get_variables(self):
         rows = self.conn.execute("SELECT name, unit_cost FROM items ORDER BY id")
         return [dict(row) for row in rows]
 
-    def add_variable(self, name, unit_cost): 
-        with transaction(self.conn): 
-            if not self._item_ids(): 
+    def add_variable(self, name, unit_cost):
+        with transaction(self.conn):
+            if not self._item_ids():
                 # weeks cant meaningfully exist with no items. matches old behavior of resetting the weeks when first item added
                 self._delete_all_weeks()
             item_id = self.conn.execute(

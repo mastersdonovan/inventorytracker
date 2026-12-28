@@ -8,10 +8,10 @@ ValidationError with a message that is safe to show the user.
 import math
 
 MAX_NAME_LENGTH = 100
-MAX_UNITS = 1_000_000       # per item, per week
-MAX_UNIT_COST = 1_000_000   # dollars
+MAX_UNITS = 1_000_000  # per item, per week
+MAX_UNIT_COST = 1_000_000  # dollars
 MAX_ABS_MARGIN = 1_000_000_000  # dollars, either sign
-MAX_ITEMS = 500             # cap on the length of a week's units list
+MAX_ITEMS = 500  # cap on the length of a week's units list
 
 
 class ValidationError(ValueError):
@@ -57,8 +57,9 @@ def parse_variable(data):
 
     if "unit_cost" not in data:
         raise ValidationError("unit_cost is required.")
-    unit_cost = _number(data["unit_cost"], "unit_cost",
-                        minimum=0, maximum=MAX_UNIT_COST)
+    unit_cost = _number(
+        data["unit_cost"], "unit_cost", minimum=0, maximum=MAX_UNIT_COST
+    )
 
     return name, unit_cost
 
@@ -86,7 +87,8 @@ def parse_week(data):
 
     if "margin" not in data:
         raise ValidationError("margin is required.")
-    margin = _number(data["margin"], "margin",
-                     minimum=-MAX_ABS_MARGIN, maximum=MAX_ABS_MARGIN)
+    margin = _number(
+        data["margin"], "margin", minimum=-MAX_ABS_MARGIN, maximum=MAX_ABS_MARGIN
+    )
 
     return units, margin
