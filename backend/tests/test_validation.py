@@ -1,7 +1,7 @@
 """Validation tests. These run offline, on a temporary SQLite file.
 
 cd backend
-python -m unittest test_validation.py -v
+python -m unittest tests.test_validation -v
 """
 
 import json

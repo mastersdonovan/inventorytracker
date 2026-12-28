@@ -1,7 +1,7 @@
 """Tests for db.py and the schema. These run offline (in-memory or temp files).
 
 cd backend
-python -m unittest test_db.py -v
+python -m unittest tests.test_db -v
 """
 
 import os

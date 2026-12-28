@@ -1,7 +1,7 @@
 """Tests for the recommendation math. These run offline, with no database.
 
 cd backend
-python -m unittest test_calculations.py -v
+python -m unittest tests.test_calculations -v
 """
 
 import unittest

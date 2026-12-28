@@ -1,7 +1,7 @@
 """Tests for Optimization on SQLite. These run offline (in-memory or temp files).
 
 cd backend
-python -m unittest test_inventory.py -v
+python -m unittest tests.test_inventory -v
 """
 
 import sqlite3

@@ -2,7 +2,7 @@
 
 A full-stack web app that turns your past weekly sales into purchase recommendations. Record how many units of each item you used each week and the profit margin that week earned, and the app calculates how much of each item to buy per day, week, and month, with the most profitable weeks counting the most.
 
-Built with a React front end, a Flask REST API, and MongoDB Atlas for storage.
+Built with a React front end, a Flask REST API, and SQLite for storage.
 
 ## How it works
 
@@ -33,7 +33,7 @@ Insights describe past patterns for your own interpretation. They are not purcha
 
 - **Front end:** React, Vite, ESLint
 - **Back end:** Python, Flask, Flask-CORS, NumPy
-- **Database:** MongoDB Atlas via PyMongo
+- **Database:** SQLite via Python's built-in `sqlite3`
 - **Testing:** unittest
 
 ## Project structure
@@ -41,10 +41,13 @@ Insights describe past patterns for your own interpretation. They are not purcha
 ```
 inventorytracker/
 ├── backend/
-│   ├── api.py              # Flask routes and request validation
-│   ├── optimization.py     # Data model and margin-weighted calculation
-│   ├── store.py            # MongoDB Atlas load/save (upserts)
-│   └── test_inventory.py   # unittest suite
+│   ├── api.py              # Flask routes; one database connection per request
+│   ├── calculations.py     # Margin-weighted recommendation math (pure functions)
+│   ├── db.py               # SQLite connection, safety settings, migrations
+│   ├── migrations/         # Schema as numbered .sql files (001_init.sql, ...)
+│   ├── optimization.py     # Reads and writes items and weeks in SQLite
+│   ├── validation.py       # Request body validation
+│   └── tests/              # unittest suite (runs offline)
 ├── frontend/
 │   └── src/                # React app (tabs, components, Insights)
 └── requirements.txt
@@ -54,24 +57,20 @@ inventorytracker/
 
 ### Prerequisites
 
-- Python 3.10+
+- Python 3.10+ with SQLite 3.37 or newer (check with `python -c "import sqlite3; print(sqlite3.sqlite_version)"`)
 - Node.js 18+
-- A MongoDB Atlas cluster and its connection string
 
-### 1. Configure environment variables
+No database server or account is needed. The data is stored in `backend/inventory.db`, which is created automatically on first run and is gitignored.
 
-Create a `.env` file in `backend/` (it is gitignored):
-
-```
-MONGODB_URI=your-mongodb-atlas-connection-string
-```
-
-Optional:
+### 1. Environment variables (all optional)
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `DATABASE_PATH` | `backend/inventory.db` | Where the SQLite database file lives |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS |
 | `FLASK_DEBUG` | `0` | Set to `1` for Flask debug mode |
+
+Set them in your shell, e.g. `DATABASE_PATH=/tmp/trial.db python api.py` to try the app without touching your real data.
 
 ### 2. Run the back end
 
@@ -107,18 +106,27 @@ Vite proxies `/api` requests to the Flask server on port 5000, so start the back
 | DELETE | `/api/weeks/<index>` | Remove a week |
 | GET | `/api/results` | Recommended daily, weekly, and monthly quantities per item |
 
-Invalid input returns `400`. Out-of-range indices return `404`.
+Invalid input returns `400`. Out-of-range indices return `404`. Request bodies over 64 KB return `413`.
 
 ## Tests
 
 ```bash
 cd backend
-python -m unittest test_inventory.py -v
+python -m unittest                      # all tests
+python -m unittest tests.test_db -v     # one file
 ```
 
-The suite has 20 tests covering input validation, add/update/remove behavior for items and weeks, the margin-weighted calculation, and save/load round-trips. The tests use the database from `MONGODB_URI`. They create temporary documents with IDs starting with `_unit_test` and delete them when finished.
+The suite has 110 tests and runs offline, on in-memory or temporary SQLite databases, so it never touches `inventory.db`. It covers input validation, the recommendation math and rounding, the schema's constraints and migrations, add/update/remove behavior for items and weeks, transactions and concurrent access, and the API end to end.
+
+## Backups
+
+`backend/inventory.db` is the only copy of your data. To back it up safely while the app may be running, use SQLite's backup command, not a plain file copy:
+
+```bash
+sqlite3 backend/inventory.db ".backup 'inventory-backup.db'"
+```
 
 ## Limitations
 
-- All data lives in one shared document, with no user accounts or authentication.
+- All data lives in one shared database, with no user accounts or authentication.
 - Recommendations are only as good as the weeks recorded. More weeks give a steadier average.
