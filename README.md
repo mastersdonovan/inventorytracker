@@ -22,7 +22,7 @@ The interface has four tabs:
 
 | Tab | What it does |
 | --- | --- |
-| **Variables** | Add, edit, and delete inventory items, each with a name and unit cost |
+| **Items** | Add, edit, and delete inventory items, each with a name and unit cost |
 | **Weekly Entry** | Record, edit, and delete weeks: units used per item plus that week's margin |
 | **Results** | Calculate recommended daily, weekly, and monthly purchase quantities |
 | **Insights** | Show each item's usage range, the range seen in above-median-margin weeks, and the Pearson correlation between usage and margin |

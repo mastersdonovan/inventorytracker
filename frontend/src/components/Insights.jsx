@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { api } from '../api'
+import { count } from '../format'
 
 // Pearson correlation coefficient between two equal-length numeric arrays.
 function correlation(xs, ys) {
@@ -36,27 +38,21 @@ export default function Insights() {
     setLoading(true)
     setError('')
     try {
-      const [varsRes, weeksRes] = await Promise.all([
-        fetch('/api/variables'),
-        fetch('/api/weeks'),
-      ])
-      if (!varsRes.ok || !weeksRes.ok) {
-        setError('Could not load data.')
-        setLoading(false)
-        return
-      }
-      const variables = await varsRes.json()
-      const weeks = await weeksRes.json()
+      const [variables, weeks] = await Promise.all([api('/variables'), api('/weeks')])
 
-      if (weeks.length < 2) {
-        setError('Need at least 2 weeks of data to surface patterns.')
+      if (variables.length === 0 || weeks.length < 2) {
+        setData(null)
+        setError('Add at least one item and 2 weeks of data to see patterns.')
         setLoading(false)
         return
       }
 
       const margins = weeks.map(w => w.margin)
       const sortedMargins = [...margins].sort((a, b) => a - b)
-      const medianMargin = sortedMargins[Math.floor(sortedMargins.length / 2)]
+      // With an even number of weeks, the median is between the middle two.
+      const mid = sortedMargins.length / 2
+      const medianMargin =
+        (sortedMargins[Math.floor(mid)] + sortedMargins[Math.ceil(mid) - 1]) / 2
       const hasSplit = weeks.some(w => w.margin > medianMargin) && weeks.some(w => w.margin <= medianMargin)
 
       const perVariable = variables.map((v, i) => {
@@ -86,8 +82,9 @@ export default function Insights() {
       })
 
       setData({ perVariable, weekCount: weeks.length })
-    } catch {
-      setError('Something went wrong loading insights.')
+    } catch (e) {
+      setData(null)
+      setError(e.message)
     }
     setLoading(false)
   }
@@ -95,51 +92,50 @@ export default function Insights() {
   return (
     <section>
       <h2>Insights</h2>
-      <p className="insight-intro">
-        Historical usage patterns and how they've lined up with margin — for your own read, not a purchase target.
+      <p className="intro">
+        How your usage has lined up with margin so far. These describe past weeks and aren't purchase targets.
       </p>
-      <button onClick={fetchInsights} disabled={loading}>
-        {loading ? 'Analyzing…' : 'Generate Insights'}
+      <button type="button" onClick={fetchInsights} disabled={loading}>
+        {loading ? 'Analyzing…' : 'Show insights'}
       </button>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {data && (
-        <div className="insight-cards">
+        <ul className="insights">
           {data.perVariable.map((v, i) => {
-            const span = Math.max(v.overallMax - v.overallMin, 1e-9)
-            const topLeftPct = v.topRange ? ((v.topRange.min - v.overallMin) / span) * 100 : null
-            const topWidthPct = v.topRange ? ((v.topRange.max - v.topRange.min) / span) * 100 : null
+            const span = v.overallMax - v.overallMin
+            // Keep the band visible and inside the track, even for one value.
+            const width = v.topRange && span ? Math.max(((v.topRange.max - v.topRange.min) / span) * 100, 2) : 100
+            const left = v.topRange && span ? Math.min(((v.topRange.min - v.overallMin) / span) * 100, 100 - width) : 0
 
             return (
-              <div className="insight-card" key={i}>
+              <li key={i}>
                 <h3>{v.name}</h3>
-                <p className={`insight-trend insight-trend-${v.trend.tone}`}>{v.trend.text}</p>
+                <p className={`trend ${v.trend.tone}`}>{v.trend.text}</p>
 
-                <div className="insight-bar">
-                  <div className="insight-bar-track">
+                <div className="range" aria-hidden="true">
+                  <div className="range-track">
                     {v.topRange && (
-                      <div
-                        className="insight-bar-highlight"
-                        style={{ left: `${topLeftPct}%`, width: `${Math.max(topWidthPct, 2)}%` }}
-                      />
+                      <div className="range-band" style={{ left: `${left}%`, width: `${width}%` }} />
                     )}
                   </div>
-                  <div className="insight-bar-labels">
-                    <span>{v.overallMin}</span>
-                    <span>{v.overallMax}</span>
+                  <div className="range-ends">
+                    <span>{count(v.overallMin)}</span>
+                    <span>{count(v.overallMax)}</span>
                   </div>
                 </div>
 
-                <p className="insight-caption">
-                  Full recorded range: {v.overallMin}–{v.overallMax} units/week across {data.weekCount} weeks.
+                <p className="caption">
+                  Across {data.weekCount} weeks you used {count(v.overallMin)} to {count(v.overallMax)} units a week.
                   {v.topRange && (
-                    <> In your higher-margin weeks specifically, usage fell within {v.topRange.min}–{v.topRange.max}.</>
+                    <> In higher-margin weeks (yellow), it was {count(v.topRange.min)}
+                      {v.topRange.max > v.topRange.min && <> to {count(v.topRange.max)}</>}.</>
                   )}
                 </p>
-              </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </section>
   )

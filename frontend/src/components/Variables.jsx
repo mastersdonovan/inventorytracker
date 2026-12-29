@@ -1,94 +1,119 @@
 import { useState, useEffect } from 'react'
+import { api } from '../api'
+import { money } from '../format'
+import RemoveButton from './RemoveButton'
 
 export default function Variables() {
-  const [variables, setVariables] = useState([])
+  const [items, setItems] = useState(null)
   const [name, setName] = useState('')
   const [unitCost, setUnitCost] = useState('')
   const [editIndex, setEditIndex] = useState(null)
   const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  useEffect(() => { fetchVariables() }, [])
+  useEffect(() => {
+    api('/variables').then(setItems, e => setError(e.message))
+  }, [])
 
-  async function fetchVariables() {
-    const res = await fetch('/api/variables')
-    setVariables(await res.json())
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setError('')
-    const method = editIndex !== null ? 'PUT' : 'POST'
-    const url = editIndex !== null ? `/api/variables/${editIndex}` : '/api/variables'
-    const res = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, unit_cost: parseFloat(unitCost) }),
-    })
-    if (!res.ok) { setError((await res.json()).error); return }
+  function resetForm() {
+    setEditIndex(null)
     setName('')
     setUnitCost('')
-    setEditIndex(null)
-    fetchVariables()
+  }
+
+  // Runs a change, then shows the list the server sends back.
+  async function save(path, options, message) {
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      setItems(await api(path, options))
+      resetForm()
+      setStatus(message)
+    } catch (e) {
+      setError(e.message)
+    }
+    setBusy(false)
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    const editing = editIndex !== null
+    save(
+      editing ? `/variables/${editIndex}` : '/variables',
+      { method: editing ? 'PUT' : 'POST', body: { name, unit_cost: Number(unitCost) } },
+      `${editing ? 'Updated' : 'Added'} ${name.trim()}.`,
+    )
   }
 
   function handleEdit(i) {
     setEditIndex(i)
-    setName(variables[i].name)
-    setUnitCost(String(variables[i].unit_cost))
+    setName(items[i].name)
+    setUnitCost(String(items[i].unit_cost))
     setError('')
-  }
-
-  function handleCancel() {
-    setEditIndex(null)
-    setName('')
-    setUnitCost('')
-    setError('')
-  }
-
-  async function handleRemove(index) {
-    await fetch(`/api/variables/${index}`, { method: 'DELETE' })
-    fetchVariables()
+    setStatus('')
+    document.getElementById('item-name').focus()
   }
 
   return (
     <section>
-      <h2>Variables</h2>
+      <h2>Items</h2>
+      <p className="intro">Everything you restock, with what one unit costs you.</p>
+
       <form onSubmit={handleSubmit}>
-        <input
-          placeholder="Name"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          required
-        />
-        <input
-          type="number"
-          placeholder="Unit cost"
-          value={unitCost}
-          onChange={e => setUnitCost(e.target.value)}
-          step="0.01"
-          required
-        />
-        <button type="submit">{editIndex !== null ? 'Update Variable' : 'Add Variable'}</button>
-        {editIndex !== null && <button type="button" onClick={handleCancel}>Cancel</button>}
+        <label className="wide">
+          Item name
+          <input id="item-name" value={name} maxLength={100} required
+            onChange={e => setName(e.target.value)} />
+        </label>
+        <label>
+          Unit cost ($)
+          <input type="number" value={unitCost} min="0" max="1000000" step="any" required
+            onChange={e => setUnitCost(e.target.value)} />
+        </label>
+        <div className="actions">
+          <button type="submit" disabled={busy}>
+            {editIndex !== null ? 'Save item' : 'Add item'}
+          </button>
+          {editIndex !== null && (
+            <button type="button" className="quiet" onClick={resetForm}>Cancel</button>
+          )}
+        </div>
       </form>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      <table>
-        <thead>
-          <tr><th>Name</th><th>Unit Cost</th><th></th></tr>
-        </thead>
-        <tbody>
-          {variables.map((v, i) => (
-            <tr key={i}>
-              <td>{v.name}</td>
-              <td>${v.unit_cost.toFixed(2)}</td>
-              <td>
-                <button onClick={() => handleEdit(i)}>Edit</button>
-                <button type="button" onClick={() => handleRemove(i)}>Remove</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+
+      {error && <p className="error" role="alert">{error}</p>}
+      <p className="status" role="status">{status}</p>
+
+      {items?.length === 0 && <p className="empty">No items yet. Add your first one above.</p>}
+      {items?.length > 0 && (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr><th>Item</th><th className="num">Unit cost</th><th><span className="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+              {items.map((v, i) => (
+                // Rows are addressed by position, so the key resets a pending
+                // confirmation when a row's contents change.
+                <tr key={`${i}-${items.length}`} className={editIndex === i ? 'editing' : ''}>
+                  <td className="name">{v.name}</td>
+                  <td className="num">{money(v.unit_cost)}</td>
+                  <td className="row-actions">
+                    <button type="button" className="quiet" aria-label={`Edit ${v.name}`}
+                      onClick={() => handleEdit(i)}>Edit</button>
+                    <RemoveButton label={v.name} disabled={busy}
+                      warning={items.length === 1
+                        ? 'This also deletes every recorded week.'
+                        : 'This also deletes its weekly history.'}
+                      onConfirm={() => save(`/variables/${i}`, { method: 'DELETE' }, `Removed ${v.name}.`)} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   )
 }
