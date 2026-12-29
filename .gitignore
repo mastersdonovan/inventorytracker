@@ -9,4 +9,3 @@ __pycache__/
 *.db-shm
 node_modules/
 .venv/
-.claude/skills/frontend-design
