@@ -49,7 +49,11 @@ inventorytracker/
 │   ├── validation.py       # Request body validation
 │   └── tests/              # unittest suite (runs offline)
 ├── frontend/
-│   └── src/                # React app (tabs, components, Insights)
+│   └── src/
+│       ├── App.jsx         # Tabs: Items, Weekly Entry, Results, Insights
+│       ├── api.js          # All requests to the back end, with readable errors
+│       ├── format.js       # Money and quantity formatting
+│       └── components/     # One component per tab, plus RemoveButton
 └── requirements.txt
 ```
 
@@ -58,7 +62,7 @@ inventorytracker/
 ### Prerequisites
 
 - Python 3.10+ with SQLite 3.37 or newer (check with `python -c "import sqlite3; print(sqlite3.sqlite_version)"`)
-- Node.js 18+
+- Node.js 20.19+ or 22.13+ (required by Vite 8 and ESLint 10)
 
 No database server or account is needed. The data is stored in `backend/inventory.db`, which is created automatically on first run and is gitignored.
 
@@ -79,18 +83,20 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cd backend
-python api.py                    # serves http://localhost:5000
+python api.py                    # serves http://127.0.0.1:5000
 ```
 
 ### 3. Run the front end
 
 ```bash
 cd frontend
-npm install
+npm ci                           # installs the exact versions in package-lock.json
 npm run dev                      # serves http://localhost:5173
 ```
 
 Vite proxies `/api` requests to the Flask server on port 5000, so start the back end first.
+
+**macOS:** AirPlay Receiver also listens on port 5000, which is why the proxy targets `127.0.0.1` rather than `localhost`. If `python api.py` says the port is already in use, turn off AirPlay Receiver in System Settings → General → AirDrop & Handoff.
 
 ## API
 
