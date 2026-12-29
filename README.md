@@ -1,4 +1,4 @@
-# Inventory Tracker
+# Marginwise
 
 A full-stack web app that turns your past weekly sales into purchase recommendations. Record how many units of each item you used each week and the profit margin that week earned, and the app calculates how much of each item to buy per day, week, and month, with the most profitable weeks counting the most.
 
@@ -39,7 +39,7 @@ Insights describe past patterns for your own interpretation. They are not purcha
 ## Project structure
 
 ```
-inventorytracker/
+marginwise/
 ├── backend/
 │   ├── api.py              # Flask routes; one database connection per request
 │   ├── calculations.py     # Margin-weighted recommendation math (pure functions)

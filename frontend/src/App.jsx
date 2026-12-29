@@ -13,7 +13,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>Inventory Tracker</h1>
+        <h1>Marginwise</h1>
         <nav aria-label="Sections">
           {TABS.map(t => (
             <button key={t} type="button" aria-current={tab === t ? 'page' : undefined}
