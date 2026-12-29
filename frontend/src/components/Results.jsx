@@ -19,7 +19,7 @@ export default function Results() {
     setLoading(false)
   }
 
-  const total = results?.reduce((sum, v) => sum + v.weekly * v.unit_cost, 0)
+  const total = results?.reduce((sum, v) => sum + v.weekly_cost, 0)
 
   return (
     <section>
@@ -43,7 +43,7 @@ export default function Results() {
                   <div><dt>Per day</dt><dd>{count(v.daily)}</dd></div>
                   <div><dt>Per month</dt><dd>{count(v.monthly)}</dd></div>
                   <div><dt>Unit cost</dt><dd>{money(v.unit_cost)}</dd></div>
-                  <div><dt>Weekly cost</dt><dd>{money(v.weekly * v.unit_cost)}</dd></div>
+                  <div><dt>Weekly cost</dt><dd>{money(v.weekly_cost)}</dd></div>
                 </dl>
               </li>
             ))}

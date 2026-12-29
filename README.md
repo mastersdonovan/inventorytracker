@@ -112,7 +112,7 @@ Vite proxies `/api` requests to the Flask server on port 5000, so start the back
 | DELETE | `/api/weeks/<index>` | Remove a week |
 | GET | `/api/results` | Recommended daily, weekly, and monthly quantities per item |
 
-Invalid input returns `400`. Out-of-range indices return `404`. Request bodies over 64 KB return `413`.
+Invalid input returns `400`. Out-of-range indices return `404`. Request bodies over 64 KB return `413`. Errors, including `404`, `405`, and `500`, come back as JSON with an `error` message; details of a `500` go to the server log only.
 
 ## Tests
 
@@ -122,7 +122,7 @@ python -m unittest                      # all tests
 python -m unittest tests.test_db -v     # one file
 ```
 
-The suite has 110 tests and runs offline, on in-memory or temporary SQLite databases, so it never touches `inventory.db`. It covers input validation, the recommendation math and rounding, the schema's constraints and migrations, add/update/remove behavior for items and weeks, transactions and concurrent access, and the API end to end.
+The suite has 114 tests and runs offline, on in-memory or temporary SQLite databases, so it never touches `inventory.db`. It covers input validation, the recommendation math and rounding, the schema's constraints and migrations, add/update/remove behavior for items and weeks, transactions and concurrent access, and the API end to end.
 
 ## Backups
 

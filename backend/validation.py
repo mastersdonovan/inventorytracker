@@ -37,9 +37,9 @@ def _number(value, field, *, minimum=None, maximum=None):
     if not math.isfinite(value):
         raise ValidationError(f"{field} must be a finite number.")
     if minimum is not None and value < minimum:
-        raise ValidationError(f"{field} must be at least {minimum:g}.")
+        raise ValidationError(f"{field} must be at least {minimum:,.0f}.")
     if maximum is not None and value > maximum:
-        raise ValidationError(f"{field} must be at most {maximum:g}.")
+        raise ValidationError(f"{field} must be at most {maximum:,.0f}.")
     return value
 
 
@@ -48,17 +48,19 @@ def parse_variable(data):
     data = _require_object(data)
     name = data.get("name")
     if not isinstance(name, str):
-        raise ValidationError("name must be a string.")
+        raise ValidationError("Item name must be text.")
     name = name.strip()
     if not name:
-        raise ValidationError("name is required.")
+        raise ValidationError("Item name is required.")
     if len(name) > MAX_NAME_LENGTH:
-        raise ValidationError(f"name must be {MAX_NAME_LENGTH} characters or fewer.")
+        raise ValidationError(
+            f"Item name must be {MAX_NAME_LENGTH} characters or fewer."
+        )
 
     if "unit_cost" not in data:
-        raise ValidationError("unit_cost is required.")
+        raise ValidationError("Unit cost is required.")
     unit_cost = _number(
-        data["unit_cost"], "unit_cost", minimum=0, maximum=MAX_UNIT_COST
+        data["unit_cost"], "Unit cost", minimum=0, maximum=MAX_UNIT_COST
     )
 
     return name, unit_cost
@@ -74,21 +76,21 @@ def parse_week(data):
     data = _require_object(data)
 
     if "units" not in data:
-        raise ValidationError("units is required.")
+        raise ValidationError("Units are required.")
     units = data["units"]
     if not isinstance(units, list):
-        raise ValidationError("units must be a list of numbers.")
+        raise ValidationError("Units must be a list of numbers.")
     if len(units) > MAX_ITEMS:
-        raise ValidationError(f"units can have at most {MAX_ITEMS} values.")
+        raise ValidationError(f"Units can have at most {MAX_ITEMS} values.")
     units = [
-        _number(u, f"units[{i}]", minimum=0, maximum=MAX_UNITS)
+        _number(u, f"Units for item {i + 1}", minimum=0, maximum=MAX_UNITS)
         for i, u in enumerate(units)
     ]
 
     if "margin" not in data:
-        raise ValidationError("margin is required.")
+        raise ValidationError("Margin is required.")
     margin = _number(
-        data["margin"], "margin", minimum=-MAX_ABS_MARGIN, maximum=MAX_ABS_MARGIN
+        data["margin"], "Margin", minimum=-MAX_ABS_MARGIN, maximum=MAX_ABS_MARGIN
     )
 
     return units, margin

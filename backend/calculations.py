@@ -75,6 +75,8 @@ def purchase_plan(A, b, variables, *, min_weeks=MIN_WEEKS, decimals=1):
     columns. decimals: rounding for display; pass None for raw values (for
     training or analysis).
 
+    weekly_cost is computed from the unrounded weekly quantity.
+
     Raises NotEnoughData if there are no items or too few weeks.
     """
     if len(variables) == 0:
@@ -95,6 +97,7 @@ def purchase_plan(A, b, variables, *, min_weeks=MIN_WEEKS, decimals=1):
             "daily": round_for_display(w / DAYS_PER_WEEK, decimals),
             "weekly": round_for_display(w, decimals),
             "monthly": round_for_display(w * WEEKS_PER_MONTH, decimals),
+            "weekly_cost": float(w * v["unit_cost"]),
         }
         for v, w in zip(variables, weekly)
     ]

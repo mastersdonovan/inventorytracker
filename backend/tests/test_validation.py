@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from validation import (
     MAX_ITEMS,
@@ -107,7 +108,9 @@ class TestParseWeek(unittest.TestCase):
                 parse_week(body)
 
     def test_error_names_the_bad_index(self):
-        with self.assertRaisesRegex(ValidationError, r"units\[2\]"):
+        with self.assertRaisesRegex(
+            ValidationError, "^Units for item 3 must be a number"
+        ):
             parse_week({"units": [1, 2, "x"], "margin": 1})
 
 
@@ -178,6 +181,32 @@ class TestApiValidation(unittest.TestCase):
     def test_bad_variable_update_is_400_not_404(self):
         r = self.client.put("/api/variables/0", json={"name": "", "unit_cost": 1})
         self.assertEqual(r.status_code, 400)
+
+    def test_unknown_route_is_json_404(self):
+        r = self.client.get("/api/nope")
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(r.get_json(), {"error": "Not found"})
+
+    def test_wrong_method_is_json_405_with_allow_header(self):
+        r = self.client.patch("/api/variables")
+        self.assertEqual(r.status_code, 405)
+        self.assertEqual(r.get_json(), {"error": "Method not allowed"})
+        self.assertIn("POST", r.headers["Allow"])
+
+    def test_crash_is_json_500_without_details(self):
+        with (
+            mock.patch.object(
+                self.api.Optimization,
+                "get_variables",
+                side_effect=RuntimeError("secret detail"),
+            ),
+            self.assertLogs(self.api.app.logger, "ERROR") as logs,
+        ):
+            r = self.client.get("/api/variables")
+        self.assertEqual(r.status_code, 500)
+        self.assertIn("500", r.get_json()["error"])
+        self.assertNotIn("secret detail", r.get_data(as_text=True))
+        self.assertIn("secret detail", "\n".join(logs.output))
 
     def test_responses_are_valid_json(self):
         self.client.post("/api/weeks", json={"units": [5], "margin": 10})

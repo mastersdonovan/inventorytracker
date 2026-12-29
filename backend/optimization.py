@@ -49,7 +49,8 @@ class Optimization:
     def add_variable(self, name, unit_cost):
         with transaction(self.conn):
             if not self._item_ids():
-                # weeks cant meaningfully exist with no items. matches old behavior of resetting the weeks when first item added
+                # Weeks can't meaningfully exist with no items. Matches the old
+                # behavior of resetting the weeks when the first item is added.
                 self._delete_all_weeks()
             item_id = self.conn.execute(
                 "INSERT INTO items (name, unit_cost) VALUES (?, ?)",

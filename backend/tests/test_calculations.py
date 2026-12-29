@@ -133,6 +133,7 @@ class TestPurchasePlan(unittest.TestCase):
                 "daily": 2.5,  # 17.5 / 7
                 "weekly": 17.5,
                 "monthly": 75.8,  # 17.5 * 52/12 = 75.833...
+                "weekly_cost": 17.5,
             },
         )
 
@@ -146,6 +147,12 @@ class TestPurchasePlan(unittest.TestCase):
         (row,) = purchase_plan([[10], [20]], [1, 3], [ITEM])
         for key in ("daily", "weekly", "monthly"):
             self.assertIs(type(row[key]), float)
+
+    def test_weekly_cost_uses_unrounded_quantity(self):
+        item = {"name": "x", "unit_cost": 1000.0}
+        (row,) = purchase_plan([[1.04], [1.04]], [1, 1], [item])
+        self.assertEqual(row["weekly"], 1.0)
+        self.assertAlmostEqual(row["weekly_cost"], 1040.0)
 
     def test_keeps_item_order(self):
         items = [{"name": "a", "unit_cost": 1.0}, {"name": "b", "unit_cost": 2.0}]

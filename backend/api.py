@@ -50,6 +50,24 @@ def handle_too_large(e):
     return jsonify({"error": "Request body is too large"}), 413
 
 
+@app.errorhandler(404)
+def handle_not_found(e):
+    return jsonify({"error": "Not found"}), 404
+
+
+@app.errorhandler(405)
+def handle_method_not_allowed(e):
+    headers = {"Allow": ", ".join(e.valid_methods or [])}
+    return jsonify({"error": "Method not allowed"}), 405, headers
+
+
+@app.errorhandler(500)
+def handle_server_error(e):
+    # Flask has already logged the traceback. None of it goes to the browser.
+    message = "The server hit an error (500). Details are in the server log."
+    return jsonify({"error": message}), 500
+
+
 # ---------------------------------------------------------------------------
 # Variables
 # ---------------------------------------------------------------------------
